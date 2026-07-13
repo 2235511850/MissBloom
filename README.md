@@ -1,9 +1,3 @@
-# MissBloom
+# @uni-app/vue-cli-preset-uni-app
 
-项目正在开发中...
-
-## 简介
-待补充。
-
-## 技术栈
-待补充。
+> uni-app preset for vue-cli

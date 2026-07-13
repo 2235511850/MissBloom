@@ -1,34 +1,91 @@
-# Node
+# =============================================
+# MissBloom - UniApp 微信小程序项目
+# =============================================
+
+# ============ Node.js ============
 node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+.yarn-integrity
+.yarn/
+.bin/
+package-lock.json
+yarn.lock
 
-# 构建输出
-dist/
-build/
-out/
-
-# 环境变量
-.env
-.env.local
-.env.*.local
-
-# 编辑器
-.vscode/
+# ============ IDE / 编辑器 ============
 .idea/
-*.swp
-*.swo
-*~
+.vscode/
+*.suo
+*.sln
+*.user
+*.sublime-workspace
+*.sublime-project
 
-# 操作系统
-.DS_Store
-Thumbs.db
+# ============ HBuilderX ============
+.hbuilderx/
+.hbuilderx-cache/
+*.hbc
 
-# 日志
+# ============ 编译输出（微信小程序）============
+unpackage/
+dist/
+miniprogram_npm/
+
+# ============ 微信开发者工具 ============
+.project-lock.json
+.editorconfig
+
+# ============ 云函数依赖 ============
+# 每个云函数的 node_modules 单独管理
+cloudfunctions/*/node_modules/
+cloudfunctions/*/package-lock.json
+
+# 保留 cloudfunctions 的 hello 示例（如果需要）
+# 如果确定不要 hello 云函数，可以取消注释下面这行
+# cloudfunctions/hello/
+
+# ============ 日志和临时文件 ============
 *.log
-
-# 临时文件
-.cache/
+*.tmp
+*.temp
+.temp/
 .tmp/
+
+# ============ 操作系统 ============
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ============ 文档（可选）============
+# 如果想把文档也提交到仓库，可以注释掉下面这行
+# *.md
+docs/*.md
+!docs/SETUP_STEPS.md
+!docs/PROJECT_MEMO.md
+
+# ============ 隐私和敏感信息 ============
+.env
+.env.*
+!.env.example
+credentials.json
+secrets.json
+*.pem
+*.key
+
+# ============ 测试和覆盖率 ============
+test/
+coverage/
+.nyc_output/
+
+# ============ 其他 ============
+*.jshintrc
+.eslintrc.json
+*.yml
+*.yaml
+Makefile
+LICENSE
+LICENSE.MIT
+license

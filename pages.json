@@ -1,0 +1,23 @@
+{
+	"pages": [
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": "想念花海"
+			}
+		},
+		{
+			"path": "pages/calendar/calendar",
+			"style": {
+				"navigationBarTitleText": "日历"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "white",
+		"navigationBarTitleText": "想念花海",
+		"navigationBarBackgroundColor": "#FDF8F5",
+		"backgroundColor": "#FDF8F5"
+	},
+	"uniIdRouter": {}
+}
