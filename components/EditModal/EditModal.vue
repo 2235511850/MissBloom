@@ -17,7 +17,6 @@
             v-model="form.name"
             class="input"
             placeholder="给这朵花起个名字"
-            maxlength="20"
           />
         </view>
 
@@ -80,10 +79,6 @@ export default {
       this.hide()
     },
     onSave() {
-      if (!this.form.name.trim()) {
-        uni.showToast({ title: '请输入花名', icon: 'none' })
-        return
-      }
       this.$emit('save', {
         id: this.flowerId,
         name: this.form.name.trim(),

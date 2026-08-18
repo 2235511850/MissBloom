@@ -32,6 +32,7 @@ miniprogram_npm/
 # ============ 微信开发者工具 ============
 .project-lock.json
 .editorconfig
+project.private.config.json
 
 # ============ 云函数依赖 ============
 # 每个云函数的 node_modules 单独管理
@@ -89,3 +90,6 @@ Makefile
 LICENSE
 LICENSE.MIT
 license
+
+# ============ 无关产物 ============
+cpp2il_out/

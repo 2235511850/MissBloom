@@ -8,13 +8,25 @@ const db = cloud.database()
  */
 exports.main = async (event, context) => {
   const wxContext = cloud.getWXContext()
-  const { monthKey } = event
+  const { monthKey, _checkIndex } = event
 
   if (!monthKey) {
     return { success: false, error: '缺少 monthKey 参数' }
   }
 
   try {
+    // 索引验证：传入 _checkIndex=true 可在调试时验证索引使用情况
+    if (_checkIndex) {
+      try {
+        const explainRes = await db.collection('flowers')
+          .where({ monthKey: monthKey, deleted: db.command.neq(true) })
+          .explain()
+        console.log('[getCalendarDays] index explain:', JSON.stringify(explainRes))
+      } catch (explainErr) {
+        console.warn('[getCalendarDays] explain 失败:', explainErr.message)
+      }
+    }
+
     const res = await db.collection('flowers')
       .where({
         monthKey,
@@ -36,6 +48,7 @@ exports.main = async (event, context) => {
       data: Array.from(dateSet)
     }
   } catch (e) {
-    return { success: false, error: e.message }
+    console.error('[getCalendarDays] 内部错误:', e.message)
+    return { success: false, error: '服务暂时不可用，请稍后重试' }
   }
 }

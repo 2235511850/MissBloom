@@ -87,8 +87,6 @@ src/
 │   │   └── EditModal.vue
 │   ├── FlowerPopover/       # 浮层（轻点触发）
 │   │   └── FlowerPopover.vue
-│   ├── ColorPalette/        # 调色盘
-│   │   └── ColorPalette.vue
 │   ├── FabButton/           # 悬浮 + 按钮
 │   │   └── FabButton.vue
 │   └── ViewSwitcher/        # 年/月切换
@@ -272,13 +270,13 @@ Step C：接通逻辑（接 store / 触发事件）
 | 序号 | 组件 | 依赖 | 预估 |
 |---|---|---|---|
 | 4.1 | `Flower` 单花 | 无 | 低 |
-| 4.2 | `ColorPalette` 调色盘 | 无 | 低 |
+| 4.2 | `utils/position.js` 落位算法 | 无 | 中 |
 | 4.3 | `utils/position.js` 落位算法 | 无 | 中 |
 | 4.4 | `FabButton` 悬浮按钮 | 无 | 低 |
-| 4.5 | `PlantModal` 种花弹窗 | ColorPalette + position | 中 |
-| 4.6 | `FlowerPopover` 浮层 | Flower | 低 |
-| 4.7 | `EditModal` 修改弹窗 | ColorPalette | 中 |
-| 4.8 | `ViewSwitcher` 年/月切换 | 无 | 低 |
+| 4.4 | `PlantModal` 种花弹窗 | position | 中 |
+| 4.5 | `FlowerPopover` 浮层 | Flower | 低 |
+| 4.6 | `EditModal` 修改弹窗 | 无 | 中 |
+| 4.7 | `ViewSwitcher` 年/月切换 | 无 | 低 |
 
 ### 4.1 Flower 组件（单朵花）
 
@@ -301,36 +299,7 @@ Step C：接通逻辑（接 store / 触发事件）
 
 ---
 
-### 4.2 ColorPalette 组件（调色盘）
-
-**位置**：`src/components/ColorPalette/ColorPalette.vue`
-
-**Props**：
-
-| prop | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `selected` | String | "1" | 当前选中的颜色 ID |
-| `mode` | String | "select" | "select" 或 "display" |
-
-**功能**：
-- 展示 6 个预设颜色圆点
-- 选中态高亮（双层边框 + 外发光）
-- 点击触发 `change` 事件
-
-**预设颜色数据**（固定，不做接口）：
-
-| ID | 名称 | 色值 | 含义 |
-|---|---|---|---|
-| 1 | 象牙白 | #F5F5F0 | 纯白（默认）|
-| 2 | 暖黄 | #FFE4B5 | 温暖 |
-| 3 | 樱粉 | #FFB7C5 | 心动 |
-| 4 | 雾蓝 | #B0C4DE | 失落 |
-| 5 | 暮紫 | #D8BFD8 | 思念 |
-| 6 | 嫩绿 | #98FB98 | 释然 |
-
----
-
-### 4.3 utils/position.js（随机落位算法）
+### 4.2 utils/position.js（随机落位算法）
 
 **位置**：`src/utils/position.js`
 
@@ -351,7 +320,7 @@ distance(p1, p2)
 
 ---
 
-### 4.4 FabButton 组件（悬浮 + 按钮）
+### 4.3 FabButton 组件（悬浮 + 按钮）
 
 **位置**：`src/components/FabButton/FabButton.vue`
 
@@ -364,7 +333,7 @@ distance(p1, p2)
 
 ---
 
-### 4.5 PlantModal 组件（种花弹窗）
+### 4.4 PlantModal 组件（种花弹窗）
 
 **位置**：`src/components/PlantModal/PlantModal.vue`
 
@@ -383,13 +352,13 @@ distance(p1, p2)
 
 **功能**：
 - 文字输入框（textarea）
-- ColorPalette 颜色选择
+- 颜色选择（内联实现）
 - "种下"按钮，点击后触发 `confirm`
 - 关闭按钮触发 `close`
 
 ---
 
-### 4.6 FlowerPopover 组件（浮层）
+### 4.5 FlowerPopover 组件（浮层）
 
 **位置**：`src/components/FlowerPopover/FlowerPopover.vue`
 
@@ -413,7 +382,7 @@ distance(p1, p2)
 
 ---
 
-### 4.7 EditModal 组件（修改弹窗）
+### 4.6 EditModal 组件（修改弹窗）
 
 **位置**：`src/components/EditModal/EditModal.vue`
 
@@ -434,12 +403,12 @@ distance(p1, p2)
 
 **功能**：
 - 预填当前文字（可编辑）
-- ColorPalette 显示当前颜色（选中态）
+- 颜色选择（内联实现）
 - "确认修改" + "删除" 两个按钮
 
 ---
 
-### 4.8 ViewSwitcher 组件（年/月切换）
+### 4.7 ViewSwitcher 组件（年/月切换）
 
 **位置**：`src/components/ViewSwitcher/ViewSwitcher.vue`
 
@@ -483,7 +452,6 @@ distance(p1, p2)
 | `FabButton` | ✅ | 悬浮种花按钮，渐变粉色样式 |
 | `FlowerPopover` | ✅ | 占位 |
 | `EditModal` | ✅ | 占位 |
-| `ColorPalette` | ✅ | 占位 |
 | `ViewSwitcher` | ✅ | 占位 |
 
 ---

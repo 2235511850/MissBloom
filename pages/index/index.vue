@@ -40,6 +40,18 @@
       <text class="flower-count">{{ flowers.length }} 朵花</text>
     </view>
 
+    <!-- Loading 遮罩（加载数据时） -->
+    <view v-if="loading" class="loading-overlay">
+      <view class="loading-spinner"></view>
+      <text class="loading-text">加载中...</text>
+    </view>
+
+    <!-- Submitting 遮罩（提交操作时：种花/编辑/删除） -->
+    <view v-if="submitting" class="loading-overlay">
+      <view class="loading-spinner"></view>
+      <text class="loading-text">处理中...</text>
+    </view>
+
     <!-- 悬浮种花按钮 -->
     <view class="fab" @tap="showPlantModal">
       <text class="fab-icon">✿</text>
@@ -57,7 +69,8 @@
 </template>
 
 <script>
-import { getCurrentMonthKey, setGlobalMonth, dateToMonthKey } from '../../utils/db.js'
+import { getCurrentMonthKey } from '../../utils/db.js'
+import storeFlower from '../../store/flowers.js'
 import PlantModal from '../../components/PlantModal/PlantModal.vue'
 import FlowerPopover from '../../components/FlowerPopover/FlowerPopover.vue'
 import EditModal from '../../components/EditModal/EditModal.vue'
@@ -66,14 +79,31 @@ export default {
   components: { PlantModal, FlowerPopover, EditModal },
   data() {
     return {
-      flowers: [],
-      loading: false,
-      currentMonthKey: getCurrentMonthKey()
+      submitting: false,
+      localFlowers: [],
+      localLoading: false,
+      localMonthKey: uni.$flowerState.currentMonthKey,
+      storeVersion: 0,  // 用于触发 flowers 更新
+      loadingVersion: 0  // 用于触发 loading 更新
     }
   },
   computed: {
+    flowers() {
+      void this.storeVersion
+      console.log('[index] flowers computed, storeVersion:', this.storeVersion, 'localFlowers:', this.localFlowers.length)
+      return this.localFlowers
+    },
+    loading() {
+      void this.loadingVersion
+      console.log('[index] loading computed, loadingVersion:', this.loadingVersion, 'localLoading:', this.localLoading)
+      return this.localLoading
+    },
+    currentMonthKey() {
+      void this.storeVersion
+      return this.localMonthKey
+    },
     currentMonthText() {
-      const [year, month] = this.currentMonthKey.split('-')
+      const [year, month] = this.localMonthKey.split('-')
       return `${year}年${parseInt(month)}月`
     },
     bgColor() {
@@ -81,76 +111,100 @@ export default {
     }
   },
   onLoad() {
-    this.loadFlowers()
+    console.log('[index] onLoad called')
+    this.syncFromStore()
+    uni.$on('flowerStateChanged', () => {
+      console.log('[index] flowerStateChanged event received')
+      this.syncFromStore()
+      this.$forceUpdate()
+      this.$nextTick(() => {
+        console.log('[index] after nextTick, localLoading:', this.localLoading)
+      })
+    })
+  },
+  onUnload() {
+    uni.$off('flowerStateChanged')
   },
   onShow() {
-    const month = getCurrentMonthKey()
-    if (month !== this.currentMonthKey) {
-      this.currentMonthKey = month
-      this.loadFlowers()
-    } else {
-      this.loadFlowers()
-    }
+    console.log('[index] onShow called')
+    this.syncFromStore()
+    storeFlower.loadFlowers()
+  },
+  mounted() {
+    console.log('[index] mounted, localFlowers:', this.localFlowers.length)
   },
   methods: {
-    async loadFlowers() {
-      this.loading = true
-      try {
-        const res = await uni.cloud.callFunction({
-          name: 'getFlowers',
-          data: { monthKey: this.currentMonthKey }
-        })
-        if (res.result.success) {
-          this.flowers = res.result.data
-        }
-      } catch (e) {
-        console.error('loadFlowers failed:', e)
-      } finally {
-        this.loading = false
-      }
+    syncFromStore() {
+      console.log('[index] syncFromStore, store version:', uni.$flowerState._version, 'flowers:', uni.$flowerState.flowers.length, 'loading:', uni.$flowerState.loading)
+      this.localFlowers = uni.$flowerState.flowers.slice()
+      this.localLoading = uni.$flowerState.loading
+      this.localMonthKey = uni.$flowerState.currentMonthKey
+      this.storeVersion = uni.$flowerState._version
+      this.loadingVersion = uni.$flowerState._version  // 同步更新
+      console.log('[index] syncFromStore DONE, localLoading:', this.localLoading)
     },
-
     showPlantModal() {
       this.$refs.plantModal.show()
     },
 
+    // 欧氏距离
+    distEuclidean(a, b) {
+      return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2)
+    },
+
+    // 圆盘采样：寻找满足最小间距的新位置
+    generatePosition(existingFlowers) {
+      const BOUNDS = { xMin: 40, xMax: 280, yMin: 100, yMax: 500 }
+      const MIN_DIST = 28
+      const MAX_RETRY = 30
+      let best = null
+      let bestMinDist = 0
+      for (let i = 0; i < MAX_RETRY; i++) {
+        const candidate = {
+          x: BOUNDS.xMin + Math.random() * (BOUNDS.xMax - BOUNDS.xMin),
+          y: BOUNDS.yMin + Math.random() * (BOUNDS.yMax - BOUNDS.yMin)
+        }
+        if (existingFlowers.length === 0) return candidate
+        const minDist = Math.min(...existingFlowers.map(f => this.distEuclidean(candidate, f)))
+        if (minDist >= MIN_DIST) return candidate
+        if (minDist > bestMinDist) {
+          best = candidate
+          bestMinDist = minDist
+        }
+      }
+      return best
+    },
+
     async onPlantConfirm(formData) {
-      const x = 40 + Math.random() * 240
-      const y = 100 + Math.random() * 400
+      this.submitting = true
+      const pos = this.generatePosition(this.flowers)
+      const x = Math.round(pos.x)
+      const y = Math.round(pos.y)
       const zIndex = this.flowers.length + 1
 
       try {
-        const res = await uni.cloud.callFunction({
-          name: 'addFlower',
-          data: {
-            ...formData,
-            x: Math.round(x),
-            y: Math.round(y),
-            zIndex
-          }
+        const res = await storeFlower.addFlower({
+          ...formData,
+          x,
+          y,
+          zIndex
         })
 
-        if (res.result.success) {
-          const newFlower = res.result.data
-          if (newFlower.monthKey === this.currentMonthKey) {
-            this.flowers.push(newFlower)
-          }
+        if (res.success) {
+          this.isDataDirty = false
           uni.showToast({ title: '种下想念', icon: 'success' })
         } else {
-          uni.showToast({ title: res.result.error || '种花失败', icon: 'none' })
+          uni.showToast({ title: res.error || '种花失败', icon: 'none' })
         }
-      } catch (e) {
-        uni.showToast({ title: '种花失败', icon: 'none' })
-        console.error(e)
+      } finally {
+        this.submitting = false
       }
     },
 
     onFlowerTap(flower, event) {
-      // 拿到 tap 事件的视口坐标（已经是真实 px）
       const touch = event && event.changedTouches && event.changedTouches[0]
       const clientX = touch ? touch.clientX : (flower.x || 0)
       const clientY = touch ? touch.clientY : (flower.y || 0)
-      // 弹在花朵正下方 12px，避免被手指或表情遮挡
       this.$refs.flowerPopover.show(flower, {
         x: clientX,
         y: clientY,
@@ -164,45 +218,47 @@ export default {
     },
 
     async onEditSave({ id, name, color }) {
+      this.submitting = true
       try {
-        const res = await uni.cloud.callFunction({
-          name: 'updateFlower',
-          data: { id, updates: { name, color } }
-        })
-        if (res.result.success) {
-          const idx = this.flowers.findIndex(f => f._id === id)
-          if (idx !== -1) {
-            this.flowers[idx].name = name
-            this.flowers[idx].color = color
-          }
+        const res = await storeFlower.updateFlower({ id, updates: { name, color } })
+        if (res.success) {
+          this.isDataDirty = false
           uni.showToast({ title: '保存成功', icon: 'success' })
         } else {
-          uni.showToast({ title: res.result.error || '保存失败', icon: 'none' })
+          uni.showToast({ title: res.error || '保存失败', icon: 'none' })
         }
-      } catch (e) {
-        uni.showToast({ title: '保存失败', icon: 'none' })
+      } finally {
+        this.submitting = false
       }
     },
 
     async onEditDelete({ id }) {
+      this.submitting = true
       try {
-        const res = await uni.cloud.callFunction({
-          name: 'updateFlower',
-          data: { id, updates: { deleted: true } }
-        })
-        if (res.result.success) {
-          this.flowers = this.flowers.filter(f => f._id !== id)
+        const res = await storeFlower.updateFlower({ id, updates: { deleted: true } })
+        if (res.success) {
+          const remaining = storeFlower.removeFlowerById(id)
+          if (remaining.length > 0) {
+            const batchUpdates = remaining.map((flower, index) => ({
+              id: flower._id,
+              updates: { zIndex: index + 1 }
+            }))
+            await storeFlower.batchUpdateFlower(batchUpdates)
+          }
+          this.isDataDirty = false
           uni.showToast({ title: '已删除', icon: 'success' })
         } else {
-          uni.showToast({ title: res.result.error || '删除失败', icon: 'none' })
+          uni.showToast({ title: res.error || '删除失败', icon: 'none' })
         }
-      } catch (e) {
-        uni.showToast({ title: '删除失败', icon: 'none' })
+      } finally {
+        this.submitting = false
       }
     },
 
     goCalendar() {
-      uni.navigateTo({ url: `/pages/calendar/calendar?monthKey=${this.currentMonthKey}` })
+      const monthKey = storeFlower.currentMonthKey
+      console.log('[index] goCalendar, currentMonthKey:', monthKey)
+      uni.navigateTo({ url: `/pages/calendar/calendar?monthKey=${monthKey}` })
     }
   }
 }
@@ -327,6 +383,39 @@ export default {
 .flower-count {
   font-size: 12px;
   color: #999;
+}
+
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(253, 248, 245, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid rgba(255, 183, 197, 0.3);
+  border-top-color: #FFB7C5;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.loading-text {
+  margin-top: 16px;
+  font-size: 14px;
+  color: #999;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .fab {

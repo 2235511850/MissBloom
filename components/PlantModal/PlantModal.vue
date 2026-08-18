@@ -32,7 +32,6 @@
             v-model="form.name"
             class="input"
             placeholder="给这朵花写一句寄语（可选）"
-            maxlength="50"
           />
         </view>
 
@@ -139,7 +138,7 @@ export default {
       timePickerValue: [0, 0, 0, 0, 0],
       yearRange: [],
       monthRange: Array.from({ length: 12 }, (_, i) => i + 1),
-      dayRange: Array.from({ length: 31 }, (_, i) => i + 1),
+      dayRange: [],
       hourRange: Array.from({ length: 24 }, (_, i) => i),
       minuteRange: Array.from({ length: 60 }, (_, i) => i),
       // 弹层打开时的初始值缓存（用于 confirm）
@@ -147,12 +146,29 @@ export default {
     }
   },
   created() {
-    // 初始化年份范围：当前年到 +5 年
+    // 初始化年份范围：过去5年到未来5年
     const currentYear = new Date().getFullYear()
-    this.yearRange = Array.from({ length: 6 }, (_, i) => currentYear + i)
+    this.yearRange = Array.from({ length: 11 }, (_, i) => currentYear - 5 + i)
+    // 初始化日范围（默认当月）
+    this.dayRange = this.getDaysInMonth(currentYear, new Date().getMonth() + 1)
+  },
+  computed: {
+    selectedYear() {
+      return this.yearRange[this.timePickerValue[0]] || new Date().getFullYear()
+    },
+    selectedMonth() {
+      return this.monthRange[this.timePickerValue[1]] || 1
+    }
   },
   methods: {
     show() {
+      // 重置表单到初始状态，避免残留上一朵花的数据
+      this.form = {
+        emoji: '🌸',
+        name: '',
+        color: '#FFB7C5',
+        date: formatDateTime(new Date())
+      }
       this.visible = true
     },
     hide() {
@@ -166,34 +182,52 @@ export default {
     },
     onTimePickerChange(e) {
       // picker-view 滚动时实时更新当前选中
+      const oldValue = this.timePickerValue.slice()
       this.timePickerValue = e.detail.value
       // 同步更新 snapshot，confirm 时用最新的滚动结果
       this.timePickerSnapshot = e.detail.value.slice()
+
+      // 检测年份或月份是否变化，动态调整天数
+      const oldYear = this.yearRange[oldValue[0]] || this.selectedYear
+      const oldMonth = this.monthRange[oldValue[1]] || this.selectedMonth
+      const newYear = this.yearRange[this.timePickerValue[0]] || this.selectedYear
+      const newMonth = this.monthRange[this.timePickerValue[1]] || this.selectedMonth
+      if (oldYear !== newYear || oldMonth !== newMonth) {
+        const daysInNewMonth = this.getDaysInMonth(newYear, newMonth)
+        this.dayRange = daysInNewMonth
+        // 如果当前选中的天数超过新月份天数，自动回退到最大天数
+        if (this.timePickerValue[2] >= daysInNewMonth.length) {
+          this.timePickerValue[2] = daysInNewMonth.length - 1
+          this.timePickerSnapshot[2] = daysInNewMonth.length - 1
+        }
+      }
     },
     openTimePicker() {
+      let year, month, day, hour, minute
       // 从 form.date 解析当前选择位置，初始化 picker-view
       const m = this.form.date.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/)
       if (m) {
-        const year = parseInt(m[1], 10)
-        const month = parseInt(m[2], 10)
-        const day = parseInt(m[3], 10)
-        const hour = parseInt(m[4], 10)
-        const minute = parseInt(m[5], 10)
-        const yearIdx = Math.max(0, this.yearRange.indexOf(year))
-        this.timePickerValue = [yearIdx, month - 1, day - 1, hour, minute]
-        this.timePickerSnapshot = [yearIdx, month - 1, day - 1, hour, minute]
+        year = parseInt(m[1], 10)
+        month = parseInt(m[2], 10)
+        day = parseInt(m[3], 10)
+        hour = parseInt(m[4], 10)
+        minute = parseInt(m[5], 10)
       } else {
         // fallback：取现在
         const now = new Date()
-        const year = now.getFullYear()
-        const month = now.getMonth() + 1
-        const day = now.getDate()
-        const hour = now.getHours()
-        const minute = now.getMinutes()
-        const yearIdx = Math.max(0, this.yearRange.indexOf(year))
-        this.timePickerValue = [yearIdx, month - 1, day - 1, hour, minute]
-        this.timePickerSnapshot = [yearIdx, month - 1, day - 1, hour, minute]
+        year = now.getFullYear()
+        month = now.getMonth() + 1
+        day = now.getDate()
+        hour = now.getHours()
+        minute = now.getMinutes()
       }
+      // 先更新日范围为当前月份的正确天数
+      this.dayRange = this.getDaysInMonth(year, month)
+      // 确保选中天数不超过该月实际天数
+      const safeDay = Math.min(day, this.dayRange.length)
+      const yearIdx = Math.max(0, this.yearRange.indexOf(year))
+      this.timePickerValue = [yearIdx, month - 1, safeDay - 1, hour, minute]
+      this.timePickerSnapshot = [yearIdx, month - 1, safeDay - 1, hour, minute]
       this.timePickerVisible = true
     },
     closeTimePicker() {
@@ -211,6 +245,11 @@ export default {
     },
     pad(n) {
       return n < 10 ? '0' + n : '' + n
+    },
+    getDaysInMonth(year, month) {
+      // 根据年份和月份动态计算该月的天数
+      const daysInMonth = new Date(year, month, 0).getDate()
+      return Array.from({ length: daysInMonth }, (_, i) => i + 1)
     },
     onConfirm() {
       // 寄语改为可选，不再做必填校验

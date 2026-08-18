@@ -34,8 +34,10 @@
         :class="{
           'is-empty': !item.date,
           'is-today': item.isToday,
-          'has-flower': item.hasFlower
+          'has-flower': item.hasFlower,
+          'is-selected': selectedDay === item.date
         }"
+        @tap="onDayTap(item)"
       >
         <text v-if="item.date" class="day-text">{{ item.day }}</text>
         <view v-if="item.hasFlower" class="flower-dot"></view>
@@ -59,7 +61,7 @@
 </template>
 
 <script>
-import { dateToMonthKey, setGlobalMonth } from '../../utils/db.js'
+import storeFlower from '../../store/flowers.js'
 
 export default {
   data() {
@@ -122,13 +124,16 @@ export default {
   },
   methods: {
     async loadFlowerDays() {
+      console.log('[calendar] loadFlowerDays start, monthKey:', this.currentMonthKey)
       try {
         const res = await uni.cloud.callFunction({
           name: 'getCalendarDays',
           data: { monthKey: this.currentMonthKey }
         })
+        console.log('[calendar] loadFlowerDays result:', res.result)
         if (res.result.success) {
           this.flowerDays = res.result.data
+          console.log('[calendar] flowerDays updated:', this.flowerDays)
         }
       } catch (e) {
         console.error('loadFlowerDays failed:', e)
@@ -149,27 +154,42 @@ export default {
       }
     },
 
+    onDayTap(item) {
+      if (!item.date) return
+      if (this.selectedDay === item.date) {
+        this.selectedDay = null
+        this.dayFlowers = []
+        return
+      }
+      this.selectedDay = item.date
+      this.loadDayFlowers(item.date)
+    },
+
     prevMonth() {
+      const oldKey = this.currentMonthKey
       if (this.currentMonth === 1) {
         this.currentMonth = 12
         this.currentYear--
       } else {
         this.currentMonth--
       }
-      setGlobalMonth(this.currentMonthKey)
+      console.log('[calendar] prevMonth:', oldKey, '->', this.currentMonthKey)
+      storeFlower.setCurrentMonthKey(this.currentMonthKey)
       this.selectedDay = null
       this.dayFlowers = []
       this.loadFlowerDays()
     },
 
     nextMonth() {
+      const oldKey = this.currentMonthKey
       if (this.currentMonth === 12) {
         this.currentMonth = 1
         this.currentYear++
       } else {
         this.currentMonth++
       }
-      setGlobalMonth(this.currentMonthKey)
+      console.log('[calendar] nextMonth:', oldKey, '->', this.currentMonthKey)
+      storeFlower.setCurrentMonthKey(this.currentMonthKey)
       this.selectedDay = null
       this.dayFlowers = []
       this.loadFlowerDays()
@@ -293,6 +313,11 @@ export default {
 .day-cell.is-today .day-text {
   color: #FFB7C5;
   font-weight: bold;
+}
+
+.day-cell.is-selected {
+  background: #FFE4EA;
+  border-radius: 50%;
 }
 
 .flower-dot {

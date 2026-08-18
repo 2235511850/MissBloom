@@ -49,8 +49,8 @@ export default {
       const d = new Date(dateStr)
       const month = d.getMonth() + 1
       const day = d.getDate()
-      // 兼容两种格式：带时分秒 / 只有日期
-      if (typeof dateStr === 'string' && dateStr.length >= 19 && dateStr.includes(' ')) {
+      // 兼容两种格式：只有日期 "YYYY-MM-DD" / 带时分秒 "YYYY-MM-DD HH:mm:ss"
+      if (typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(dateStr)) {
         const timePart = dateStr.substring(11, 19)
         return `${month}月${day}日 ${timePart}`
       }
